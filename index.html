@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HQ 연성 아카이브</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Pretendard', sans-serif; background-color: #141414; color: #ffffff; }
+        .text-red-hq { color: #E50914; }
+        .bg-red-hq { background-color: #E50914; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* 카드 호버 효과 */
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .card-thumb { aspect-ratio: 16/9; width: 100%; object-fit: cover; }
+    </style>
+</head>
+<body class="bg-[#141414] min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-50 bg-[#141414]/95 backdrop-blur-sm border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <h1 class="text-2xl font-black text-red-hq tracking-tighter flex items-center gap-2 cursor-pointer" onclick="location.reload()">
+                HQ ARCHIVE
+            </h1>
+            <div class="hidden md:flex items-center bg-gray-800 rounded-full px-4 py-2 border border-gray-700 focus-within:border-red-600 transition w-72">
+                <i class="fas fa-search text-gray-400 mr-2 text-sm"></i>
+                <input type="text" id="search-input" class="bg-transparent text-white text-sm w-full focus:outline-none placeholder-gray-500" placeholder="제목, 태그, 내용 검색">
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl mx-auto px-4 py-6 w-full">
+        
+        <div class="md:hidden mb-4">
+            <div class="flex items-center bg-gray-800 rounded-full px-4 py-3 border border-gray-700 focus-within:border-red-600 transition">
+                <i class="fas fa-search text-gray-400 mr-3"></i>
+                <input type="text" id="mobile-search-input" class="bg-transparent text-white w-full focus:outline-none placeholder-gray-500" placeholder="검색어를 입력하세요">
+            </div>
+        </div>
+
+        <nav class="flex gap-2 overflow-x-auto pb-2 mb-2 no-scrollbar z-40 bg-[#141414]" id="type-filter-tabs">
+            <button class="type-btn active whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-white text-black border border-white transition hover:opacity-90" data-filter="All">전체</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="포타">📝 포타</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="썰">💬 썰</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="에딧">🎬 에딧</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="월드컵">🏆 월드컵</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="그림">🎨 그림</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="게임">🎮 게임</button>
+            <button class="type-btn whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold bg-gray-800 text-gray-300 border border-gray-700 hover:border-gray-500 hover:text-white transition" data-filter="혚쾌 기표소">🗳️ 기표소</button>
+        </nav>
+
+        <div id="category-filter-container" class="flex flex-wrap gap-2 mb-8 bg-[#1a1a1a] p-3 rounded-xl border border-gray-800">
+            <span class="text-xs font-bold text-gray-500 flex items-center mr-1"><i class="fas fa-filter mr-1"></i> TAGS:</span>
+            <div id="category-chips" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
+        </div>
+
+        <div id="loading" class="text-center py-32 text-gray-500 animate-pulse">
+            <i class="fas fa-circle-notch fa-spin text-4xl mb-4 text-red-600"></i>
+            <p class="text-sm">데이터를 불러오는 중입니다...</p>
+        </div>
+
+        <div id="content-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 hidden"></div>
+
+        <div id="no-results" class="hidden text-center py-32 text-gray-500">
+            <i class="fas fa-search text-4xl mb-4 opacity-50"></i>
+            <p>검색 결과가 없습니다.</p>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-gray-800 py-8 text-center text-gray-600 text-xs mt-auto">
+        <p>&copy; HQ Archive Project</p>
+    </footer>
+
+    <script>
+        // ❗ 배포된 웹 앱 URL을 여기에 넣으세요
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwLgbcVz9h_8ix72MeiFm3OlD2QJB89X8liy2hAiSLot05xLa_Zm3Co3Q5o3cyDU-KMbQ/exec"; 
+
+        let allData = [];
+        let currentType = 'All';
+        let currentCategory = 'All';
+        
+        const contentGrid = document.getElementById('content-grid');
+        const categoryChipsContainer = document.getElementById('category-chips');
+        const loadingDiv = document.getElementById('loading');
+        const noResultsDiv = document.getElementById('no-results');
+        const searchInput = document.getElementById('search-input');
+        const mobileSearchInput = document.getElementById('mobile-search-input');
+
+        function getTypeStyle(typeStr) {
+            const type = typeStr || '';
+            if (type.includes('포타')) return { icon: 'fa-file-alt', color: 'text-blue-400', label: '포스타입' };
+            if (type.includes('썰')) return { icon: 'fa-comments', color: 'text-green-400', label: '썰' };
+            if (type.includes('에딧')) return { icon: 'fa-video', color: 'text-purple-400', label: '에딧' };
+            if (type.includes('월드컵')) return { icon: 'fa-trophy', color: 'text-yellow-400', label: '월드컵' };
+            if (type.includes('그림')) return { icon: 'fa-palette', color: 'text-pink-400', label: '그림' };
+            
+            // ✨ 여기 추가하세요 (아이콘: 게임패드, 색상: 인디고) ✨
+            if (type.includes('게임')) return { icon: 'fa-gamepad', color: 'text-indigo-400', label: '게임' };
+            
+            if (type.includes('기표소')) return { icon: 'fa-check-to-slot', color: 'text-orange-400', label: '기표소' };
+            return { icon: 'fa-asterisk', color: 'text-gray-400', label: type };
+        }
+
+        async function fetchData() {
+            try {
+                const res = await fetch(GAS_API_URL);
+                const json = await res.json();
+                allData = json.reverse();
+                
+                loadingDiv.classList.add('hidden');
+                contentGrid.classList.remove('hidden');
+                
+                updateCategoryChips();
+                renderData();
+            } catch (error) {
+                console.error(error);
+                loadingDiv.innerHTML = '<p class="text-red-500">데이터 로드 실패<br>URL과 배포 상태를 확인해주세요.</p>';
+            }
+        }
+
+        function updateCategoryChips() {
+            categoryChipsContainer.innerHTML = '';
+            let filteredByType = allData;
+            
+            if (currentType !== 'All') {
+                if (currentType === '혚쾌 기표소') filteredByType = allData.filter(item => item.type && (item.type.includes('기표소') || item.type.includes('투표')));
+                else filteredByType = allData.filter(item => item.type && item.type.includes(currentType));
+            }
+
+            const tagSet = new Set();
+            filteredByType.forEach(item => {
+                if (item.category) item.category.split(',').map(t => t.trim()).forEach(t => { if(t) tagSet.add(t); });
+            });
+            const sortedTags = Array.from(tagSet).sort();
+
+            const allBtn = document.createElement('button');
+            allBtn.className = `whitespace-nowrap px-3 py-1 rounded text-xs font-bold border transition ${currentCategory === 'All' ? 'bg-red-600 border-red-600 text-white' : 'bg-gray-800 border-gray-600 text-gray-400 hover:text-white'}`;
+            allBtn.innerText = "전체 보기";
+            allBtn.onclick = () => { currentCategory = 'All'; renderData(); updateCategoryChips(); };
+            categoryChipsContainer.appendChild(allBtn);
+
+            sortedTags.forEach(tag => {
+                const btn = document.createElement('button');
+                const isActive = (currentCategory === tag);
+                btn.className = `whitespace-nowrap px-3 py-1 rounded text-xs border transition ${isActive ? 'bg-red-600 border-red-600 text-white font-bold' : 'bg-transparent border-gray-600 text-gray-400 hover:border-gray-400 hover:text-white'}`;
+                btn.innerText = tag;
+                btn.onclick = () => { currentCategory = (currentCategory === tag) ? 'All' : tag; renderData(); updateCategoryChips(); };
+                categoryChipsContainer.appendChild(btn);
+            });
+        }
+
+        function renderData() {
+            contentGrid.innerHTML = '';
+            const query = searchInput.value.toLowerCase() || mobileSearchInput.value.toLowerCase();
+            
+            const filtered = allData.filter(item => {
+                let typeMatch = false;
+                if (currentType === 'All') typeMatch = true;
+                else if (currentType === '혚쾌 기표소') typeMatch = (item.type && (item.type.includes('기표소') || item.type.includes('투표')));
+                else typeMatch = (item.type && item.type.includes(currentType));
+
+                let catMatch = false;
+                if (currentCategory === 'All') catMatch = true;
+                else catMatch = (item.category && item.category.includes(currentCategory));
+
+                const searchMatch = !query || 
+                    (item.title && item.title.toLowerCase().includes(query)) ||
+                    (item.desc && item.desc.toLowerCase().includes(query)) ||
+                    (item.category && item.category.toLowerCase().includes(query));
+
+                return typeMatch && catMatch && searchMatch;
+            });
+
+            if (filtered.length === 0) noResultsDiv.classList.remove('hidden');
+            else noResultsDiv.classList.add('hidden');
+
+            filtered.forEach(item => {
+                const style = getTypeStyle(item.type);
+                const tags = item.category ? item.category.split(',').map(t => t.trim()).filter(t => t) : [];
+                
+                // 썸네일 유무 체크 (HTTP로 시작하는 정상적인 주소인지)
+                const hasThumb = item.thumbnail && item.thumbnail.startsWith('http');
+                
+                let thumbHtml = '';
+                if (hasThumb) {
+                    thumbHtml = `
+                        <div class="relative w-full aspect-video bg-gray-900 overflow-hidden border-b border-gray-800">
+                             <img src="${item.thumbnail}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                             <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-1 rounded border border-white/20">
+                                <i class="fas ${style.icon} mr-1"></i> ${style.label}
+                             </div>
+                        </div>
+                    `;
+                }
+
+                const card = document.createElement('div');
+                card.className = "group relative bg-[#181818] rounded-xl overflow-hidden border border-gray-800 transition-all duration-300 hover:border-gray-500 hover:shadow-2xl card-hover flex flex-col";
+                
+                card.innerHTML = `
+                    <a href="${item.link}" target="_blank" class="block flex-1 flex flex-col h-full">
+                        ${thumbHtml}
+                        
+                        <div class="p-5 flex flex-col flex-1">
+                            ${!hasThumb ? `
+                                <div class="flex justify-between items-start mb-3">
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-1 rounded bg-gray-800 border border-gray-700 ${style.color}">
+                                        <i class="fas ${style.icon}"></i> ${style.label}
+                                    </span>
+                                    <i class="fas fa-arrow-up-right-from-square text-gray-600 text-xs opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                                </div>
+                            ` : ''}
+
+                            <h3 class="text-base md:text-lg font-bold text-gray-100 mb-2 leading-snug group-hover:text-red-500 transition-colors break-keep">
+                                ${item.title}
+                            </h3>
+
+                            ${item.desc ? `<p class="text-sm text-gray-400 line-clamp-2 mb-4 break-keep">${item.desc}</p>` : '<div class="mb-2"></div>'}
+
+                            <div class="mt-auto flex flex-wrap gap-1.5">
+                                ${tags.map(tag => {
+                                    const isSelected = (tag === currentCategory);
+                                    const tagClass = isSelected ? "text-white bg-red-600/80 border-red-600" : "text-gray-400 bg-gray-900 border-gray-800";
+                                    return `<span class="text-[10px] px-2 py-1 rounded border ${tagClass}">#${tag}</span>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </a>
+                `;
+                contentGrid.appendChild(card);
+            });
+        }
+
+        document.querySelectorAll('.type-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.type-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-black', 'border-white');
+                    b.classList.add('bg-gray-800', 'text-gray-300', 'border-gray-700');
+                });
+                e.target.classList.remove('bg-gray-800', 'text-gray-300', 'border-gray-700');
+                e.target.classList.add('bg-white', 'text-black', 'border-white');
+
+                currentType = e.target.dataset.filter;
+                currentCategory = 'All';
+                renderData();
+                updateCategoryChips();
+            });
+        });
+
+        searchInput.addEventListener('input', renderData);
+        mobileSearchInput.addEventListener('input', (e) => {
+            searchInput.value = e.target.value;
+            renderData();
+        });
+
+        fetchData();
+    </script>
+</body>
+</html>
